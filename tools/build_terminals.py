@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Three terminals for the profile README: Linux, macOS and Windows.
+"""The pictures in the profile README: three terminals at the top (Linux, macOS, Windows) and
+one small terminal at the top of each drop-down section.
 
-Each window types a short session after the one before. Each ends with someone trying to
-erase the system, an angry pixel face, and a smart one with the line
-"Use the code and agents with caution". Plays once, then holds; the faces keep moving.
+Each top window types a short session after the one before. Each ends with someone trying to
+erase the system, an angry pixel face, and a face in nerd glasses with the line
+"Use the code and agents with caution". Plays once, then holds; the faces keep moving
+(the nerd's glasses slip, a glove pushes them back up). Each section picture builds itself
+out of blank space; Firefox plays it when its drop-down opens, Chrome and Safari start it at
+page load, so there it is usually finished by the time someone opens the section.
 
     python3 tools/build_terminals.py            # versions read live from PyPI and Firefox Add-ons
     python3 tools/build_terminals.py --offline  # versions from the last run (tools/versions.json)
 
-Writes assets/terminals.svg (animated) and assets/terminals-still.svg (the last frame, for
-people who turn motion off). Same versions in, same bytes out, so the daily workflow
+Writes assets/terminals.svg and assets/<section>.svg (animated), each with a -still.svg twin
+(the last frame, for people who turn motion off; the animated files also hold their last frame
+under prefers-reduced-motion). Same versions in, same bytes out, so the daily workflow
 (.github/workflows/versions.yml) commits only when a release changed a version.
 Network calls: pypi.org/pypi/<name>/json for three packages and one addons.mozilla.org API
 request; nothing else. Standard library only.
@@ -37,8 +42,8 @@ W, WIN_W, OFFSETS, OVERLAP = 846, 700, (10, 73, 136), 18
 SIZE, LH = 13, 20
 CW = .602 * SIZE                      # DejaVu Sans Mono advance; textLength pins it for other fonts
 PAD_X, PAD_TOP, PAD_BOTTOM = 18, 12, 24
-CELL, GRID = 2, 22
-FACE = CELL * GRID                    # 44 px
+CELL, GRID = 2, 24
+FACE = CELL * GRID                    # 48 px
 FACE_ROW = FACE + 8
 MAX_COLS = int((WIN_W - 2 * PAD_X) / CW)
 CAUTION = "Use the code and agents with caution"
@@ -148,11 +153,25 @@ def paint(layers):
     return "".join(f'<path fill="{col}" d="{runs(cs)}"/>' for col, cs in by.items())
 
 
-def disc(cx, cy, r):
-    inside = {(x, y) for x in range(GRID) for y in range(GRID) if (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r}
-    rim = {(x, y) for x, y in inside if any(n not in inside for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
-    shade = {(x, y) for x, y in inside - rim if (x + .5 - cx + 2.6) ** 2 + (y + .5 - cy + 2.6) ** 2 > (r + .2) ** 2}
+def disc(cx, cy, r, ry=None):
+    """Filled ellipse on the grid -> (inside, rim, shade); shade is the lower right, away from the light."""
+    ry = ry or r
+    inside = {(x, y) for x in range(GRID) for y in range(GRID) if ((x + .5 - cx) / r) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1}
+    rim = outline(inside) & inside
+    shade = {(x, y) for x, y in inside - rim if ((x + .5 - cx + 2.6) / (r + .2)) ** 2 + ((y + .5 - cy + 2.6) / (ry + .2)) ** 2 > 1}
     return inside, rim, shade
+
+
+def outline(cells):
+    """Cells on the edge of a shape: inside cells next to the outside, plus outside cells next to the shape."""
+    near = lambda x, y: ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
+    edge = {c for c in cells if any(n not in cells for n in near(*c))}
+    ring = {n for c in cells for n in near(*c) if n not in cells and 0 <= n[0] < GRID and 0 <= n[1] < GRID}
+    return edge | ring
+
+
+def ring_of(cells):
+    return outline(cells) - set(cells)
 
 
 def mirror(cells, axis):
@@ -164,6 +183,7 @@ def stamp(rows, x0, y0, char):
 
 
 def angry_face(still):
+    # drawn on a 22-cell layout, then moved one cell right and down to sit centred in the 24-cell box
     inside, rim, shade = disc(11, 12.5, 8.6)
     hl = {(6, 7), (7, 7), (6, 8)}
     brows = mirror({(4, 9), (5, 9), (5, 10), (6, 10), (7, 10), (7, 11), (8, 11), (9, 11)}, 21)
@@ -171,44 +191,73 @@ def angry_face(still):
     pupils = mirror({(7, 12), (8, 12), (7, 13), (8, 13)}, 21)
     mouth = mirror({(9, 16), (10, 16), (8, 17), (7, 18)}, 21)
     vein = stamp([".v.v.", "vv.vv", ".....", "vv.vv", ".v.v."], 16, 1, "v")
-    steam_a = stamp([".ss.", "ssss", ".ss."], 2, 3, "s")
-    steam_b = stamp(["ss", "ss"], 0, 0, "s")
+    inside, rim, shade, hl, brows, white, pupils, mouth, vein = (
+        {(x + 1, y + 1) for x, y in s} for s in (inside, rim, shade, hl, brows, white, pupils, mouth, vein))
     base = paint([("#f0532d", inside), ("#c93417", shade), ("#ff9466", hl), ("#5c1408", rim),
                   ("#ffffff", white), ("#1a0b08", brows | pupils | mouth)])
     boil = f'<path class="boil" fill="#b80f24" d="{runs(inside - rim - brows - white - pupils - mouth)}"/>'
     if still:
         boil = ""
     return (f'<g class="shake">{base}{boil}</g>'
-            f'<g class="vein"><path fill="#d0102a" d="{runs(vein)}"/></g>'
-            f'<g class="steam"><path fill="#b9bac4" d="{runs(steam_a)}"/></g>'
-            f'<g class="steam s2"><path fill="#b9bac4" d="{runs(steam_b)}"/></g>')
+            f'<g class="vein"><path fill="#d0102a" d="{runs(vein)}"/></g>')
+
+
+REST_GLOVE = [      # left glove at rest, palm out, thumb towards the face; c = cuff
+    ".X.X..",
+    "XXXX..",
+    "XXXX.X",
+    "XXXXXX",
+    "XXXXX.",
+    ".XXX..",
+    "cccc..",
+]
+POINT_GLOVE = [     # the glove that pushes the glasses: index finger up, the rest a fist
+    "..X..",
+    "..X..",
+    ".XXX.",
+    "XXXXX",
+    "XXXXX",
+    ".XXX.",
+    ".ccc.",
+]
+
+
+def glove(rows, x0, y0, flip=False):
+    """A white cartoon glove: fill, shade on the lower right, cuff, dark outline."""
+    rows = [r[::-1] for r in rows] if flip else rows
+    hand = stamp(rows, x0, y0, "X")
+    cuff = stamp(rows, x0, y0, "c")
+    shape = hand | cuff
+    shade = {(x, y) for x, y in hand if (x + 1, y) not in shape or (x, y + 1) not in shape}
+    return paint([("#ffffff", hand), ("#d3d9e4", shade), ("#b9c2d3", cuff), ("#3c4458", ring_of(shape))])
 
 
 def nerd_face(still):
-    inside, rim, shade = disc(12, 10, 8.6)
-    hl = {(7, 4), (8, 4), (7, 5)}
-    lens_frame = mirror({(6, 6), (7, 6), (8, 6), (9, 6), (6, 11), (7, 11), (8, 11), (9, 11),
-                         (5, 7), (5, 8), (5, 9), (5, 10), (10, 7), (10, 8), (10, 9), (10, 10), (4, 7), (11, 7)}, 23)
-    lens = mirror({(x, y) for x in range(6, 10) for y in range(7, 11)}, 23)
-    eyes = {(7, 8), (8, 8), (7, 9), (8, 9), (7, 10), (8, 10), (15, 8), (16, 8), (15, 9), (16, 9), (15, 10), (16, 10)}
-    eye_hl = {(7, 8), (15, 8)}
-    mouth = mirror({(7, 12), (8, 13), (9, 14), (10, 14), (11, 14), (9, 15), (9, 16), (10, 17), (11, 17)}, 23)
-    teeth_l, teeth_r = {(10, 15), (11, 15), (10, 16), (11, 16)}, {(12, 15), (13, 15), (12, 16), (13, 16)}
-    finger = {(11, 8), (12, 8), (10, 9), (11, 9), (9, 10), (10, 10), (8, 11), (9, 11), (7, 12), (8, 12), (6, 13), (7, 13)}
-    fist = {(x, y) for y, (a, b) in zip(range(14, 20), ((3, 6), (2, 7), (2, 7), (2, 7), (2, 6), (3, 5))) for x in range(a, b + 1)}
-    hand = finger | fist
-    hand_rim = {(x + dx, y + dy) for x, y in hand for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
-                if (x + dx, y + dy) not in hand and 0 <= x + dx < GRID and 0 <= y + dy < GRID}
-    hand_shade = {(x, y) for x, y in hand if (x + 1, y) not in hand or (x, y + 1) not in hand}
-    creases = {(3, 16), (4, 16), (5, 16), (3, 18), (4, 18)}
-    spark = stamp([".w.", "wWw", ".w."], 19, 1, "w") | stamp([".w.", "wWw", ".w."], 19, 1, "W")
+    # oval face, round glasses, buck teeth, both gloves resting below the cheeks (the idle pose);
+    # in motion the glasses slip a cell and the right glove rises to push them back up
+    inside, rim, shade = disc(12, 8.9, 8.5, 8.6)
+    hl = {(7, 2), (8, 2), (6, 3), (7, 3)}
+    lens_l = {(x, y) for x in range(GRID) for y in range(GRID) if (x + .5 - 8) ** 2 + (y + .5 - 8.5) ** 2 <= 2.7 ** 2}
+    lens = mirror(lens_l, 23)
+    frame = ring_of(lens) | mirror({(3, 7), (3, 8), (11, 7), (11, 8)}, 23)
+    iris = {(7, 7), (8, 7), (7, 8), (8, 8), (7, 9), (8, 9)}
+    iris |= {(x + 8, y) for x, y in iris}
+    pupil = {(8, 8), (8, 9), (16, 8), (16, 9)}
+    eye_hl = {(7, 7), (15, 7)}
+    mouth = mirror({(7, 13), (8, 14), (9, 14), (10, 15), (11, 15)}, 23)
+    teeth_l, teeth_r = {(10, 16), (11, 16), (10, 17), (11, 17)}, {(12, 16), (13, 16), (12, 17), (13, 17)}
+    teeth_rim = ring_of(teeth_l | teeth_r) - mouth
     base = paint([("#ffcc33", inside), ("#e5a50a", shade), ("#ffe58a", hl), ("#7a4a00", rim),
-                  ("#5a3300", mouth), ("#ffffff", teeth_l), ("#e4e4ea", teeth_r)])
-    glasses = paint([("#fff4c7", lens), ("#2d63e0", eyes), ("#ffffff", eye_hl), ("#17171c", lens_frame)])
-    glove = paint([("#ffffff", hand), ("#d3d9e4", hand_shade | creases), ("#4f586e", hand_rim)])
-    glint = "" if still else f'<path class="glint" fill="#ffffff" d="{runs({(6, 7), (14, 7)})}"/>'
-    return (f'{base}<g class="push">{glasses}{glint}{glove}</g>'
-            f'<g class="spark"><path fill="#fff1a0" d="{runs(spark)}"/></g>')
+                  ("#5a3300", mouth | teeth_rim), ("#ffffff", teeth_l), ("#e4e4ea", teeth_r)])
+    glasses = paint([("#fffaf0", lens), ("#2d63e0", iris), ("#0d1f5c", pupil), ("#ffffff", eye_hl), ("#17171c", frame)])
+    rest_l = glove(REST_GLOVE, 1, 16)
+    rest_r = glove(REST_GLOVE, 17, 16, flip=True)
+    if still:
+        return f'{base}<g>{glasses}</g>{rest_l}{rest_r}'
+    point = glove(POINT_GLOVE, 17, 15)
+    spark = paint([("#fff1a0", stamp([".w.", "www", ".w."], 19, 3, "w"))])
+    return (f'{base}<g class="slip">{glasses}</g>{rest_l}'
+            f'<g class="rest">{rest_r}</g><g class="lift">{point}</g><g class="spark">{spark}</g>')
 
 
 # ------------------------------------------------------------------ windows
@@ -216,7 +265,7 @@ def nerd_face(still):
 def text(x, y, s, colour, bold=False, family=MONO, size=SIZE, anchor=None, length=True):
     a = ' font-weight="700"' if bold else ""
     a += f' text-anchor="{anchor}"' if anchor else ""
-    a += f' textLength="{len(s) * CW:.1f}"' if length and family == MONO else ""
+    a += f' textLength="{len(s) * .602 * size:.1f}"' if length and family == MONO else ""
     return (f"<text x=\"{x:.1f}\" y=\"{y:.1f}\" font-family='{family}' font-size=\"{size}\" fill=\"{colour}\""
             f" xml:space=\"preserve\"{a}>{esc(s)}</text>")
 
@@ -270,20 +319,22 @@ def chrome(os_, c, w, h):
             f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="{r}" fill="none" stroke="{edge}"/>')
 
 
-def row_height(kind):
-    return FACE_ROW if kind in ("angry", "nerd") else LH
+def row_height(line):
+    return line[1] if line[0] == "pic" else FACE_ROW if line[0] in ("angry", "nerd") else LH
 
 
 def build_window(os_, lines, clock, still, kf):
     c = OS[os_]
     w = WIN_W
-    h = c["chrome"] + PAD_TOP + sum(row_height(l[0]) for l in lines) + PAD_BOTTOM
+    h = c["chrome"] + PAD_TOP + sum(row_height(l) for l in lines) + PAD_BOTTOM
     body, top, x0 = [], c["chrome"] + PAD_TOP, PAD_X
     t = clock + .4
     first = True
     for line in lines:
         kind = line[0]
-        rh = row_height(kind)
+        rh = row_height(line)
+        if kind == "out" and len(line) > 2:
+            t += line[2]
         base = top + 14.5 if rh == LH else top + rh / 2 + 4.5
         show = None if first else t
         inner = ""
@@ -323,6 +374,9 @@ def build_window(os_, lines, clock, still, kf):
                      f'<g transform="scale({CELL})" shape-rendering="crispEdges" class="idle {kind}"{idle}>'
                      f'{face}</g></g></g>{txt}')
             t += .9 if kind == "angry" else .5
+        elif kind == "pic":
+            # a drawing under the text lines; it times its own parts from t and says when it is done
+            inner, t = line[2](c, x0, top, t, still)
         elif kind == "prompt":
             ptxt, pc = pieces_svg(c, line[1], x0, base, top)
             blink = "" if still else ' class="blink"'
@@ -351,16 +405,19 @@ CSS = """
 @keyframes boil{0%,100%{opacity:0}12%{opacity:.55}40%{opacity:0}}
 .vein{transform-box:fill-box;transform-origin:50% 50%;animation:vein 1.3s steps(1,end) infinite;animation-delay:inherit}
 @keyframes vein{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
-.steam{opacity:0;animation:steam 1.6s steps(4,end) infinite;animation-delay:inherit}
-.steam.s2{animation-duration:2.1s}
-@keyframes steam{0%{opacity:0;transform:translateY(1px)}20%{opacity:1}80%{opacity:.7}100%{opacity:0;transform:translateY(-3px)}}
-.push{animation:push 3.4s steps(1,end) infinite;animation-delay:inherit}
-@keyframes push{0%,60%{transform:none}64%,82%{transform:translateY(-1px)}86%,100%{transform:none}}
-.glint,.spark{opacity:0;animation:spark 3.4s steps(1,end) infinite;animation-delay:inherit}
-@keyframes spark{0%,64%{opacity:0}68%,84%{opacity:1}88%,100%{opacity:0}}
+.slip{animation:slip 4.8s steps(1,end) infinite;animation-delay:inherit}
+@keyframes slip{0%{transform:none}35%{transform:translateY(1px)}66%,100%{transform:none}}
+.rest{animation:rest 4.8s steps(1,end) infinite;animation-delay:inherit}
+@keyframes rest{0%{opacity:1}50%{opacity:0}86%,100%{opacity:1}}
+.lift{opacity:0;animation:lift 4.8s steps(1,end) infinite;animation-delay:inherit}
+@keyframes lift{0%{opacity:0;transform:none}50%{opacity:1;transform:none}53%{transform:translate(-2px,-2px)}
+56%{transform:translate(-4px,-4px)}59%{transform:translate(-6px,-5px)}62%{transform:translate(-7px,-5px)}
+66%{transform:translate(-7px,-6px)}78%{transform:translate(-5px,-4px)}82%{opacity:1;transform:translate(-2px,-2px)}86%,100%{opacity:0;transform:none}}
+.spark{opacity:0;animation:spark 4.8s steps(1,end) infinite;animation-delay:inherit}
+@keyframes spark{0%{opacity:0}66%{opacity:1}78%,100%{opacity:0}}
 .blink{animation:blink 1.1s steps(1,end) infinite;animation-delay:inherit}
 @keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.cv,.boil,.glint{display:none}.steam,.spark{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.cv,.boil,.spark,.lift,.tick{display:none}}
 """
 
 
@@ -378,14 +435,186 @@ def build(v, still):
              f"for 205 of 315 held-out prompts, 65%, against 116, 37%, with keywords only. alex --built-in-the-open: trioditis "
              f"{v['trioditis']}, lunete {v['lunete']}, euboulia {v['euboulia']}, ninshubur {v['ninshubur']}. In each terminal someone "
              f"tries to erase the system, an angry face refuses, and a smart face says: {CAUTION}.")
-    css = "" if still else CSS + "".join(kf)
     # Faces inherit their start time from the .pop wrapper; children read it through animation-delay:inherit.
+    css = "" if still else CSS + "".join(kf)
+    return document(W, H, label, css, clips, "".join(wins)), H, clock
+
+
+def document(w, h, label, css, clips, body):
     defs = ('<defs><filter id="sh" x="-8%" y="-8%" width="116%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="8" '
             'flood-color="#000" flood-opacity=".32"/></filter><linearGradient id="macbar" x1="0" y1="0" x2="0" y2="1">'
             '<stop offset="0" stop-color="#f0f0f2"/><stop offset="1" stop-color="#e2e2e6"/></linearGradient>'
             + "".join(clips) + "</defs>")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
-            f'aria-label="{esc(label)}"><style>{css}</style>{defs}{"".join(wins)}</svg>\n'), H, clock
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" '
+            f'aria-label="{esc(label)}"><style>{css}</style>{defs}{body}</svg>\n')
+
+
+# ------------------------------------------------------------------ section pictures
+# One small terminal at the top of each README drop-down. It builds itself out of blank space when the
+# drop-down opens: Chrome and Firefox start an image's animation the first time it is shown (Safari
+# starts it at page load, so there it is already finished).
+
+SEC_W = WIN_W + 20
+LPT = [("alex@novi-sad", "ok", 1), (":", "ink", 0), ("~/trioditis", "blue", 1), ("$ ", "ink", 0)]
+RISE = (".rise{animation:rise .35s ease-out both}"
+        "@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}")
+
+GLYPHS = {   # 12 x 12, drawn here; one per tool, after the helper it is named for
+    "trioditis": (["X....XX....X", "XX...XX...XX", ".XX..XX..XX.", "..XX.XX.XX..", "...XXXXXX...", "....XXXX....",
+                   ".....XX.....", ".....XX.....", ".....XX.....", ".....XX.....", ".....XX.....", "....XXXX...."],
+                  {"X": "#5ee6e6"}),                                   # where the road splits three ways
+    "lunete": ([".....gg.....", "....gGGg....", ".....gg.....", "....YYYY....", "..YYyyyyYY..", ".YY......YY.",
+                "YY........YY", "Y..........Y", "YY........YY", ".YY......YY.", "..YYyyyyYY..", "....YYYY...."],
+               {"Y": "#ffcc33", "y": "#e5a50a", "g": "#7fd8ff", "G": "#ffffff"}),   # Yvain's ring
+    "euboulia": ([".....XX.....", "XXXXXXXXXXXX", ".X...XX...X.", ".X...XX...X.", "X.X..XX..X.X", "X..X.XX.X..X",
+                  "XXXX.XX.XXXX", ".....XX.....", ".....XX.....", ".....XX.....", "...XXXXXX...", "..XXXXXXXX.."],
+                 {"X": "#8ae234"}),                                    # scales: deciding well
+    "ninshubur": (["............", "XXXXXXXXXXXX", "XX........XX", "X.X......X.X", "X..X....X..X", "X...X..X...X",
+                   "X....RR....X", "X...RRRR...X", "X....RR....X", "X..........X", "XXXXXXXXXXXX", "............"],
+                  {"X": "#eeedf0", "R": "#ff7a7a"}),                   # the messenger's sealed letter
+}
+TOOLS = [("trioditis", "LLM router", "PyPI"), ("lunete", "live view of agent work", "PyPI"),
+         ("euboulia", "browser model picker", "Firefox Add-ons"), ("ninshubur", "policy-first crawler", "PyPI")]
+ICONS = {
+    "mail": (["............", "XXXXXXXXXXXX", "XX........XX", "X.X......X.X", "X..X....X..X", "X...X..X...X",
+              "X....XX....X", "X..........X", "X..........X", "XXXXXXXXXXXX"], {"X": "#f4f1f3"}),
+    "trace": (["..XXXX......", ".X....X.....", "X......X....", "X..r...X....", "X..rr..X....", "X......X....",
+               ".X....X.....", "..XXXXXX....", "......XXX...", ".......XXX..", "........XXX.", ".........XX."],
+              {"X": "#82aee0", "r": "#ff8a8a"}),
+    "crm": (["XXXXXXXXXXXX", "X..........X", "X.........gX", "X........ggX", "X.g.....gg.X", "X.gg...gg..X",
+             "X..gg.gg...X", "X...ggg....X", "X....g.....X", "XXXXXXXXXXXX"], {"X": "#c2b0bd", "g": "#8ae234"}),
+}
+
+
+def pixels(rows, palette, x, y, px=3):
+    layers = [(colour, stamp(rows, 0, 0, ch)) for ch, colour in palette.items()]
+    return f'<g transform="translate({x:.1f} {y:.1f}) scale({px})" shape-rendering="crispEdges">{paint(layers)}</g>'
+
+
+def appear(t, inner, still, pop=False):
+    """Hidden until t, then shown (and popped in, like the faces, when pop is set)."""
+    if still:
+        return f"<g>{inner}</g>"
+    if pop:
+        inner = f'<g class="pop" style="animation-delay:{t:.2f}s">{inner}</g>'
+    return f'<g class="ln" style="animation-delay:{t:.2f}s">{inner}</g>'
+
+
+def waffle(c, x0, top, t, still):
+    """315 squares per side, one per held-out prompt, filled where the route was right; rows fill top down."""
+    pitch, cell, cols, rows, step = 10, 8, 21, 15, .05
+    out = []
+    for name, right, colour, gx, note in (("router", 205, c["accent"], x0, "95% interval 60–70%"),
+                                          ("keywords only", 116, c["kw"], x0 + 320, "")):
+        for r in range(rows):
+            fill = stroke = ""
+            for k in range(cols):
+                x, y = gx + k * pitch, top + r * pitch
+                if r * cols + k < right:
+                    fill += f"M{x} {y}h{cell}v{cell}h-{cell}z"
+                else:
+                    stroke += f"M{x + .5} {y + .5}h{cell - 1}v{cell - 1}h-{cell - 1}z"
+            row = (f'<path fill="{colour}" d="{fill}"/>' if fill else "") + \
+                  (f'<path fill="none" stroke="{c["kw"]}" d="{stroke}"/>' if stroke else "")
+            out.append(appear(t + r * step, row, still))
+        base = top + rows * pitch + 16
+        label = pieces_svg(c, [(f"{name}  ", "ink", 1), (f"{right}/315  {round(100 * right / 315)}%", "ink", 0)], gx, base, 0)[0]
+        if note:
+            label += pieces_svg(c, [(note, "dim", 0)], gx, base + LH, 0)[0]
+        out.append(appear(t + rows * step + .1, label, still))
+    return "".join(out), t + rows * step + .3
+
+
+def cards(v):
+    def draw(c, x0, top, t, still):
+        w, h, gap = 324, 60, 16
+        out = []
+        for i, (name, kind, where) in enumerate(TOOLS):
+            cx, cy = x0 + (i % 2) * (w + gap), top + 4 + (i // 2) * (h + 12)
+            card = (f'<rect x="{cx}" y="{cy}" width="{w}" height="{h}" rx="6" fill="#0b3470" stroke="#3a6cc0"/>'
+                    + pixels(*GLYPHS[name], cx + 12, cy + 12)
+                    + text(cx + 60, cy + 26, name, c["accent"], True)
+                    + text(cx + 60 + (len(name) + 1) * CW, cy + 26, v[name], c["dim"])
+                    + text(cx + w - 12, cy + 26, where, c["dim"], size=11, anchor="end")
+                    + text(cx + 60, cy + 46, kind, c["ink"], size=12))
+            out.append(appear(t + i * .22, card, still, pop=True))
+        return "".join(out), t + 4 * .22 + .3
+    return draw
+
+
+def tiles(c, x0, top, t, still):
+    w, h, gap = 212, 64, 14
+    counts = ["0", "125,000", "310,000", "560,000", "820,000", "1,000,000+"]
+    out = []
+    for i, (icon, first, second) in enumerate((("mail", None, "emails measured"),
+                                               ("trace", "gateway bounces", "traced to a cause"),
+                                               ("crm", "LLM sorts replies", "a person reviews"))):
+        tx, ty, t_i = x0 + i * (w + gap), top + 4, t + i * .3
+        tile = (f'<rect x="{tx}" y="{ty}" width="{w}" height="{h}" rx="6" fill="#45163a" stroke="#6e3a62"/>'
+                + pixels(*ICONS[icon], tx + 12, ty + 14) + text(tx + 60, ty + 47, second, c["dim"], size=12))
+        if first:
+            tile += text(tx + 60, ty + 28, first, c["ink"], True)
+        elif still:
+            tile += text(tx + 60, ty + 28, counts[-1], c["ink"], True)
+        else:   # the count runs up once, then holds
+            for k, n in enumerate(counts):
+                on, off = t_i + .3 + k * .12, t_i + .3 + (k + 1) * .12
+                last = k == len(counts) - 1
+                hide = "" if last else f",off 1ms {off:.2f}s both"
+                tile += (f'<g{"" if last else " class=\"tick\""} style="animation:on 1ms steps(1,end) {on:.2f}s both{hide}">'
+                         f'{text(tx + 60, ty + 28, n, c["ink"], True)}</g>')
+        out.append(appear(t_i, tile, still, pop=True))
+    return "".join(out), t + 3 * .3 + .8
+
+
+def section_pics(v):
+    """README drop-down -> (window, lines, alt text). The serve lines are what Trioditis's own formatter
+    (trioditis/showwork.py, line()) prints for three example requests."""
+    return {
+        "quick-start": ("linux", [
+            ("cmd", LPT, "trioditis serve"),
+            ("out", [("INFO:     Uvicorn running on http://127.0.0.1:8787 (Press CTRL+C to quit)", "dim", 0)]),
+            ("out", [("14:02:11  code       → local-coder      ollama · local     ", "ink", 0),
+                     ("email found, kept local", "ok", 0)], .8),
+            ("out", [("14:03:40  reasoning  → gpt              openai · cloud", "ink", 0)], .7),
+            ("out", [("14:05:02  quick      → local-general    ollama · local", "ink", 0)], .6),
+        ], "A terminal running trioditis serve, an example session. Three requests arrive: code goes to local-coder "
+           "on Ollama because an email address was found and kept local; reasoning goes to gpt on OpenAI; quick goes "
+           "to local-general on Ollama."),
+        "measured": ("mac", [
+            ("cmd", MP, "alex --measured --each-prompt"),
+            ("out", [("# one square per held-out prompt · filled = routed right · open = missed", "dim", 0)]),
+            ("pic", 15 * 10 + 2 * LH + 12, waffle),
+        ], "Two grids of 315 squares, one per held-out prompt. Router: 205 filled, 65%, 95% interval 60 to 70%. "
+           "Keywords only: 116 filled, 37%."),
+        "built": ("win", [
+            ("cmd", WP, "alex --built-in-the-open"),
+            ("pic", 2 * 60 + 12 + 12, cards(v)),
+        ], f"Four cards. trioditis {v['trioditis']}, LLM router, on PyPI. lunete {v['lunete']}, live view of agent work, "
+           f"on PyPI. euboulia {v['euboulia']}, browser model picker, on Firefox Add-ons. ninshubur {v['ninshubur']}, "
+           f"policy-first crawler, on PyPI."),
+        "before": ("linux", [
+            ("cmd", LP, "alex --before-this"),
+            ("out", [("LeadGet", "accent", 1), (" · a five-person B2B outbound agency · Jan 2025 – Dec 2026", "dim", 0)]),
+            ("out", [("Director of Technology (Automation & Integrations)", "ink", 1)]),
+            ("pic", 64 + 16, tiles),
+        ], "LeadGet, a five-person B2B outbound agency, January 2025 to December 2026, Director of Technology "
+           "(Automation and Integrations). Three tiles: over a million emails measured; gateway bounces traced to a "
+           "cause; an LLM sorts replies and a person reviews."),
+        "limits": ("mac", [
+            ("cmd", MP, "alex --known-limits"),
+            ("nerd", [("5 known limits, below. Read them before you trust the numbers.", "ink", 1)]),
+        ], "The face in nerd glasses pushes them up and says: 5 known limits, below. Read them before you trust the numbers."),
+    }
+
+
+def build_section(os_, lines, label, still):
+    kf = []
+    h, clip, g, end = build_window(os_, lines, .3, still, kf)
+    g = g if still else f'<g class="rise">{g}</g>'
+    win = f'<g transform="translate(10 6)">{g}</g>'
+    css = "" if still else CSS + RISE + "".join(kf)
+    return document(SEC_W, h + 32, label, css, [clip], win), end
 
 
 def main():
@@ -397,6 +626,12 @@ def main():
     (OUT / "terminals-still.svg").write_text(still)
     print(f"versions {v}\nterminals.svg {len(svg):,} B, still {len(still):,} B, {W}x{H}, story ends at {end:.1f} s, "
           f"max {MAX_COLS} columns")
+    for name, (os_, lines, label) in section_pics(v).items():
+        moving, end = build_section(os_, lines, label, still=False)
+        held, _ = build_section(os_, lines, label, still=True)
+        (OUT / f"{name}.svg").write_text(moving)
+        (OUT / f"{name}-still.svg").write_text(held)
+        print(f"{name}.svg {len(moving):,} B, still {len(held):,} B, done at {end:.1f} s")
 
 
 if __name__ == "__main__":

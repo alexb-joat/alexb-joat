@@ -1,5 +1,5 @@
-# Keeps the version numbers in the profile terminals current.
-# Once a day it rebuilds assets/terminals*.svg from PyPI and Firefox Add-ons and
+# Keeps the version numbers in the profile pictures current (the top terminals and the tool cards).
+# Once a day it rebuilds assets/*.svg from PyPI and Firefox Add-ons and
 # commits only if a release changed a version. Run it by hand from the Actions tab
 # right after a release.
 name: Refresh versions
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Rebuild the terminals
+      - name: Rebuild the pictures
         run: python3 tools/build_terminals.py
 
       - name: Commit if a version changed
@@ -34,5 +34,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Terminals: versions now $(python3 -c 'import json; v = json.load(open("tools/versions.json")); print(", ".join(f"{k} {x}" for k, x in v.items()))')"
+          git commit -am "Pictures: versions now $(python3 -c 'import json; v = json.load(open("tools/versions.json")); print(", ".join(f"{k} {x}" for k, x in v.items()))')"
           git push
