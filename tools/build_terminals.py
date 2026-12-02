@@ -204,15 +204,16 @@ def angry_face(still):
             f'<g class="vein"><path fill="#d0102a" d="{runs(vein)}"/></g>')
 
 
-REST_GLOVE = [      # left glove at rest: wrist up, fingers hanging down, palm to him (back to us), thumb in; c = cuff
-    ".ccc...",
-    ".XXXX..",
-    "XXXXXXX",
-    "XXXXX.X",
-    "X.X.X..",
-    "X.X.X..",
+REST_GLOVE = [      # left glove at rest, arm straight down as if standing at attention: seen edge-on, palm flat
+    ".ccc.",        # against him, fingertips curling slightly towards him, thumb on his side; c = cuff
+    ".XXX.",
+    "XXXXX",
+    "XXX.X",
+    "XXX.X",
+    ".XXX.",
+    "..XX.",
 ]
-REST_X, REST_Y = -2, 9   # beside the cheeks at mid-height, two cells out past the side of the grid
+REST_X, REST_Y = -1, 9   # against the cheeks at mid-height, one cell out past the side of the grid
 POINT_GLOVE = [     # the glove that pushes the glasses: index finger up, the rest a fist
     "..X..",
     "..X..",
@@ -236,9 +237,9 @@ def glove(rows, x0, y0, flip=False):
 
 
 def nerd_face(still):
-    # oval face, round glasses, buck teeth, both gloves hanging beside the cheeks at mid-height, fingers down,
-    # palms turned to him (the idle pose); in motion the glasses slip a cell and the right glove comes in from
-    # the side to push them back up
+    # oval face, round glasses, buck teeth, both gloves hanging at his sides at mid-height, fingers down, palms
+    # flat against him (the idle pose); in motion the glasses slip a cell and the right glove comes in from the
+    # side to push them back up
     inside, rim, shade = disc(12, 8.9, 8.5, 8.6)
     hl = {(7, 2), (8, 2), (6, 3), (7, 3)}
     lens_l = {(x, y) for x in range(GRID) for y in range(GRID) if (x + .5 - 8) ** 2 + (y + .5 - 8.5) ** 2 <= 2.7 ** 2}
