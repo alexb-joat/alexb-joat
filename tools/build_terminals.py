@@ -6,8 +6,8 @@ Each top window types a short session after the one before. Each ends with someo
 erase the system, an angry pixel face, and a face in nerd glasses with the line
 "Use the code and agents with caution". Plays once, then holds; the faces keep moving
 (the nerd's glasses slip, a glove pushes them back up). Each section picture builds itself
-out of blank space; Firefox plays it when its drop-down opens, Chrome and Safari start it at
-page load, so there it is usually finished by the time someone opens the section.
+out of blank space, holds about 10 s, goes blank and builds again: browsers start an image's
+animation at page load, not when its drop-down opens, so a one-time build would be over unseen.
 
     python3 tools/build_terminals.py            # versions read live from PyPI and Firefox Add-ons
     python3 tools/build_terminals.py --offline  # versions from the last run (tools/versions.json)
@@ -25,6 +25,7 @@ https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md
 """
 import html
 import json
+import math
 import re
 import sys
 import urllib.request
@@ -323,6 +324,56 @@ def row_height(line):
     return line[1] if line[0] == "pic" else FACE_ROW if line[0] in ("angry", "nerd") else LH
 
 
+# Timing. The top terminals play once (period 0): a part waits for its start with animation-delay.
+# The section pictures replay (build_section sets a period): each timed part gets its own keyframes over
+# one period, so the whole picture builds, holds, goes blank and builds again, with no script.
+REPLAY = {"period": 0.0, "kf": {}}
+
+
+def _loop(frames, timing):
+    """An infinite animation over one replay period, from (seconds, css) keyframes."""
+    p = REPLAY["period"]
+    body = "".join(f"{100 * s / p:.3f}%{{{css}}}" for s, css in frames)
+    name = REPLAY["kf"].setdefault(body, f"rp{len(REPLAY['kf'])}")
+    return f"animation:{name} {p:.2f}s {timing} infinite"
+
+
+def from_t(t):
+    """Style for a part hidden until t s (class "ln")."""
+    if not REPLAY["period"]:
+        return f"animation-delay:{t:.2f}s"
+    return _loop([(0, "opacity:0"), (t, "opacity:1"), (REPLAY["period"], "opacity:1")], "steps(1,end)")
+
+
+def between(t, t_off):
+    """Style for a part shown from t to t_off s (a counter's passing number)."""
+    if not REPLAY["period"]:
+        return f"animation:on 1ms steps(1,end) {t:.2f}s both,off 1ms {t_off:.2f}s both"
+    return _loop([(0, "opacity:0"), (t, "opacity:1"), (t_off, "opacity:0"), (REPLAY["period"], "opacity:0")],
+                 "steps(1,end)")
+
+
+def pop_at(t):
+    """Style for a part that pops in at t s (class "pop": .3 -> 1.15 -> 1 in .45 s)."""
+    if not REPLAY["period"]:
+        return f"animation-delay:{t:.2f}s"
+    return _loop([(0, "transform:scale(.3)"), (t, "transform:scale(.3)"), (t + .27, "transform:scale(1.15)"),
+                  (t + .45, "transform:scale(1)"), (REPLAY["period"], "transform:scale(1)")], "steps(4,end)")
+
+
+def typing(n, kf, cols, shift, t0, dur, t_enter):
+    """Style for the cursor and the cover over a typed command: the cover steps right one column at a time
+    from t0, then cursor and cover go at t_enter."""
+    if not REPLAY["period"]:
+        kf.append(f"@keyframes ty{n}{{to{{transform:translateX({shift:.1f}px)}}}}")
+        return f"animation:ty{n} {dur:.2f}s steps({cols},end) {t0:.2f}s both,off 1ms {t_enter:.2f}s both"
+    x = f"transform:translateX({shift:.1f}px)"
+    return _loop([(0, "transform:none;opacity:1;animation-timing-function:steps(1,end)"),
+                  (t0, f"transform:none;opacity:1;animation-timing-function:steps({cols},end)"),
+                  (t0 + dur, f"{x};opacity:1;animation-timing-function:steps(1,end)"),
+                  (t_enter, f"{x};opacity:0"), (REPLAY["period"], f"{x};opacity:0")], "linear")
+
+
 def build_window(os_, lines, clock, still, kf):
     c = OS[os_]
     w = WIN_W
@@ -348,10 +399,8 @@ def build_window(os_, lines, clock, still, kf):
             dur = len(typed) * TYPE_S
             t_enter = t0 + dur + .3
             if not still:
-                n = len(kf)
-                kf.append(f"@keyframes ty{n}{{to{{transform:translateX({len(typed) * CW:.1f}px)}}}}")
-                inner += (f'<g clip-path="url(#body-{os_})"><g class="cv" style="animation:ty{n} {dur:.2f}s steps({len(typed)},end) '
-                          f'{t0:.2f}s both,off 1ms {t_enter:.2f}s both">'
+                cover = typing(len(kf), kf, len(typed), len(typed) * CW, t0, dur, t_enter)
+                inner += (f'<g clip-path="url(#body-{os_})"><g class="cv" style="{cover}">'
                           f'<rect x="{tx:.1f}" y="{top + 3}" width="{CW:.1f}" height="{LH - 5}" fill="{c["ink"]}"/>'
                           f'<rect x="{tx + CW:.1f}" y="{top}" width="{len(typed) * CW + 6:.1f}" height="{LH}" fill="{c["bg"]}"/></g></g>')
             t = t_enter
@@ -369,8 +418,9 @@ def build_window(os_, lines, clock, still, kf):
             if os_ == "win" and kind == "angry":
                 w_err = cols * CW + 8
                 txt = f'<rect x="{x0 + FACE + 8:.1f}" y="{base - 14}" width="{w_err:.1f}" height="19" fill="{c["errbg"]}"/>' + txt
-            idle = "" if still else f' style="animation-delay:{t:.2f}s"'
-            inner = (f'<g transform="translate({fx:.1f} {fy:.1f})"><g class="pop"{idle}>'
+            idle = "" if still else f' style="animation-delay:{t:.2f}s"'   # the faces' own loops start here
+            pop = "" if still else f' style="{pop_at(t)}"'
+            inner = (f'<g transform="translate({fx:.1f} {fy:.1f})"><g class="pop"{pop}>'
                      f'<g transform="scale({CELL})" shape-rendering="crispEdges" class="idle {kind}"{idle}>'
                      f'{face}</g></g></g>{txt}')
             t += .9 if kind == "angry" else .5
@@ -382,7 +432,7 @@ def build_window(os_, lines, clock, still, kf):
             blink = "" if still else ' class="blink"'
             inner = ptxt + f'<rect{blink} x="{x0 + pc * CW:.1f}" y="{top + 3}" width="{CW:.1f}" height="{LH - 5}" fill="{c["ink"]}"/>'
         if show is not None and not still:
-            body.append(f'<g class="ln" style="animation-delay:{show:.2f}s">{inner}</g>')
+            body.append(f'<g class="ln" style="{from_t(show)}">{inner}</g>')
         else:
             body.append(f"<g>{inner}</g>")
         first = False
@@ -450,14 +500,14 @@ def document(w, h, label, css, clips, body):
 
 
 # ------------------------------------------------------------------ section pictures
-# One small terminal at the top of each README drop-down. It builds itself out of blank space when the
-# drop-down opens: Chrome and Firefox start an image's animation the first time it is shown (Safari
-# starts it at page load, so there it is already finished).
+# One small terminal at the top of each README drop-down. Browsers start an image's animation at page
+# load, not when its drop-down opens (measured in Chromium, Firefox and WebKit on a page like the profile),
+# so a picture that built itself once would already be finished. These replay instead: build, hold
+# HOLD s, fade, BLANK s of nothing, build again. Whoever opens a section sees it build within one period.
 
 SEC_W = WIN_W + 20
+HOLD, FADE, BLANK = 10.0, .3, .6
 LPT = [("alex@novi-sad", "ok", 1), (":", "ink", 0), ("~/trioditis", "blue", 1), ("$ ", "ink", 0)]
-RISE = (".rise{animation:rise .35s ease-out both}"
-        "@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}")
 
 GLYPHS = {   # 12 x 12, drawn here; one per tool, after the helper it is named for
     "trioditis": (["X....XX....X", "XX...XX...XX", ".XX..XX..XX.", "..XX.XX.XX..", "...XXXXXX...", "....XXXX....",
@@ -496,8 +546,8 @@ def appear(t, inner, still, pop=False):
     if still:
         return f"<g>{inner}</g>"
     if pop:
-        inner = f'<g class="pop" style="animation-delay:{t:.2f}s">{inner}</g>'
-    return f'<g class="ln" style="animation-delay:{t:.2f}s">{inner}</g>'
+        inner = f'<g class="pop" style="{pop_at(t)}">{inner}</g>'
+    return f'<g class="ln" style="{from_t(t)}">{inner}</g>'
 
 
 def waffle(c, x0, top, t, still):
@@ -556,13 +606,14 @@ def tiles(c, x0, top, t, still):
             tile += text(tx + 60, ty + 28, first, c["ink"], True)
         elif still:
             tile += text(tx + 60, ty + 28, counts[-1], c["ink"], True)
-        else:   # the count runs up once, then holds
+        else:   # the count runs up, then holds
             for k, n in enumerate(counts):
                 on, off = t_i + .3 + k * .12, t_i + .3 + (k + 1) * .12
-                last = k == len(counts) - 1
-                hide = "" if last else f",off 1ms {off:.2f}s both"
-                tile += (f'<g{"" if last else " class=\"tick\""} style="animation:on 1ms steps(1,end) {on:.2f}s both{hide}">'
-                         f'{text(tx + 60, ty + 28, n, c["ink"], True)}</g>')
+                if k == len(counts) - 1:
+                    tile += f'<g class="ln" style="{from_t(on)}">'
+                else:
+                    tile += f'<g class="tick" style="{between(on, off)}">'
+                tile += f'{text(tx + 60, ty + 28, n, c["ink"], True)}</g>'
         out.append(appear(t_i, tile, still, pop=True))
     return "".join(out), t + 3 * .3 + .8
 
@@ -609,12 +660,25 @@ def section_pics(v):
 
 
 def build_section(os_, lines, label, still):
-    kf = []
-    h, clip, g, end = build_window(os_, lines, .3, still, kf)
-    g = g if still else f'<g class="rise">{g}</g>'
-    win = f'<g transform="translate(10 6)">{g}</g>'
-    css = "" if still else CSS + RISE + "".join(kf)
-    return document(SEC_W, h + 32, label, css, [clip], win), end
+    """The picture and its period: built by `end`, held HOLD s, faded, blank, then the same again.
+    A picture with the nerd replays on a multiple of his 4.8 s loop, so each replay shows the same gesture."""
+    h, clip, g, end = build_window(os_, lines, .3, True, [])
+    if still:
+        return document(SEC_W, h + 32, label, "", [clip], f'<g transform="translate(10 6)">{g}</g>'), end, 0
+    period = end + HOLD + FADE + BLANK
+    period = 4.8 * math.ceil(period / 4.8) if any(l[0] == "nerd" for l in lines) else math.ceil(period)
+    REPLAY.update(period=period, kf={})
+    try:
+        _, _, g, _ = build_window(os_, lines, .3, False, [])
+        rise = _loop([(0, "opacity:0;transform:translateY(8px);animation-timing-function:ease-out"),
+                      (.35, "opacity:1;transform:none"),
+                      (period - BLANK - FADE, "opacity:1;transform:none;animation-timing-function:ease-in"),
+                      (period - BLANK, "opacity:0;transform:none"), (period, "opacity:0;transform:none")], "linear")
+        kf = "".join(f"@keyframes {name}{{{body}}}" for body, name in REPLAY["kf"].items())
+    finally:
+        REPLAY.update(period=0.0, kf={})
+    win = f'<g transform="translate(10 6)"><g class="rise" style="{rise}">{g}</g></g>'
+    return document(SEC_W, h + 32, label, CSS + kf, [clip], win), end, period
 
 
 def main():
@@ -627,11 +691,11 @@ def main():
     print(f"versions {v}\nterminals.svg {len(svg):,} B, still {len(still):,} B, {W}x{H}, story ends at {end:.1f} s, "
           f"max {MAX_COLS} columns")
     for name, (os_, lines, label) in section_pics(v).items():
-        moving, end = build_section(os_, lines, label, still=False)
-        held, _ = build_section(os_, lines, label, still=True)
+        moving, end, period = build_section(os_, lines, label, still=False)
+        held, _, _ = build_section(os_, lines, label, still=True)
         (OUT / f"{name}.svg").write_text(moving)
         (OUT / f"{name}-still.svg").write_text(held)
-        print(f"{name}.svg {len(moving):,} B, still {len(held):,} B, done at {end:.1f} s")
+        print(f"{name}.svg {len(moving):,} B, still {len(held):,} B, built by {end:.1f} s, replays every {period:g} s")
 
 
 if __name__ == "__main__":
