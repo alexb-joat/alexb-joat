@@ -3,7 +3,7 @@
   <img alt="Three terminal windows, Linux, macOS and Windows. They introduce Alex Bubnov, AI engineer in Novi Sad, show the router's test result (205 of 315 held-out prompts, 65%, against 37% with keywords only) and list four tools. In each window someone tries to erase the system, an angry face refuses, and a face in nerd glasses says: use the code and agents with caution." src="assets/terminals.svg" width="846">
 </picture>
 
-I build AI tools and then check whether they work. My LLM router gets the route right for 65% of its test prompts. I published the other 35% too.
+Hi, I'm Alex. Four open-source tools for working with language models live here, all started in October 2026. The router even comes with a published study of its own mistakes.
 
 This page is written like my project READMEs, limits included.
 
@@ -17,11 +17,13 @@ This page is written like my project READMEs, limits included.
 
 ```sh
 pipx install trioditis
+trioditis init --dir ~/trioditis && cd ~/trioditis
+trioditis serve     # http://127.0.0.1:8787/v1, localhost only
 ```
 
-That's [Trioditis](https://github.com/alexb-joat/trioditis), an LLM router: one OpenAI-compatible endpoint that picks a route and a model for each prompt. Prompts its privacy detectors flag stay on local models.
+That starts [Trioditis](https://github.com/alexb-joat/trioditis). Point any OpenAI-compatible client at it: it chooses a route and a model for every prompt, and anything its privacy detectors flag is kept on a local model. It expects [Ollama](https://ollama.com/download) with a few local models first: one line, in [step 1 of its quick start](https://github.com/alexb-joat/trioditis#quick-start).
 
-Not ready to install anything? Read [the route study](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md) first: how often the router is right, and how we know.
+Rather see a decision before trusting it with anything? `trioditis explain "Why does my python function raise KeyError?"` shows where that prompt would go and why, without calling any model.
 
 </details>
 
@@ -37,7 +39,9 @@ Not ready to install anything? Read [the route study](https://github.com/alexb-j
 | --- | --- |
 | Does the router send each prompt to the right route? | **65%** (95% interval 60–70%), against 37% with keywords only |
 
-315 held-out prompts. The test that chose the router's setting was written down before the prompts existed and ran once. A second, blind labelling agreed on 308 of 315 (Cohen's kappa 0.97). [Method, data and misses](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md).
+How the number was made: 315 held-out prompts. The test that chose the router's setting was fixed in writing before those prompts were made, then run once. Every prompt was labelled a second time, blind, and 308 of 315 labels matched (Cohen's kappa 0.97). [The study](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md) has the method, the data and the misses.
+
+Your prompts will score differently. To get your own number, put some in a CSV with the columns `prompt` and `expected_route` and run `trioditis eval-routes --labels your-prompts.csv`: accuracy with its interval, per route, no chat model called.
 
 </details>
 
@@ -49,18 +53,18 @@ Not ready to install anything? Read [the route study](https://github.com/alexb-j
   <img alt="Four cards, one per tool, each with its current version and where to get it: trioditis and lunete and ninshubur on PyPI, euboulia on Firefox Add-ons." src="assets/built.svg" width="720">
 </picture>
 
-Four tools, all started in October 2026, each named after a helper from an old story.
+Each is named after a helper from an old story, and each can be tried today.
 
-**[Trioditis](https://github.com/alexb-joat/trioditis)** · the LLM router above, on PyPI.<br>
+**[Trioditis](https://github.com/alexb-joat/trioditis)** · the router from the quick start.<br>
 <sub><i>Hecate of the three ways, who stands where the road splits.</i></sub>
 
-**[Lunete](https://github.com/alexb-joat/lunete)** · a live view of what an AI coding agent does in your project, on your own machine, with replay and a review list for the risky things you didn't do yourself.<br>
+**[Lunete](https://github.com/alexb-joat/lunete)** · watch an AI coding agent work in your project as it happens, replay it later, and get a review list of the risky things it did that you didn't. `pipx install lunete`, then `lunete watch ~/projects/my-app`: it opens in your browser with a short tour, on your own machine.<br>
 <sub><i>The damsel in Chrétien de Troyes' Yvain who gets the hero out of a trap.</i></sub>
 
-**[Euboulia](https://addons.mozilla.org/en-US/firefox/addon/euboulia/)** · a Firefox extension that suggests the best-value model for the prompt you're typing. Nothing you type leaves the browser.<br>
+**[Euboulia](https://addons.mozilla.org/en-US/firefox/addon/euboulia/)** · while you type into a chat site, it suggests the best-value model for that prompt, so the biggest model isn't spent on the smallest question. Nothing you type leaves the browser. Firefox 142 or later.<br>
 <sub><i>Εὐβουλία: good counsel, the virtue of deciding well before acting.</i></sub>
 
-**[Ninshubur](https://github.com/alexb-joat/ninshubur)** · a crawler that reads only sources a person has admitted, keeps only declared fields, and fails closed.<br>
+**[Ninshubur](https://github.com/alexb-joat/ninshubur)** · a crawler that only reads sources a person has admitted, keeps only the fields it declared, and fails closed. From a clone, `ninshubur run --replay tests/samples` runs the real pipeline on the shipped samples, offline.<br>
 <sub><i>The Sumerian messenger who did exactly what was asked, nothing more.</i></sub>
 
 </details>
@@ -73,7 +77,7 @@ Four tools, all started in October 2026, each named after a helper from an old s
   <img alt="LeadGet, a five-person B2B outbound agency, January 2025 to December 2026, Director of Technology. Three tiles: over a million emails measured; gateway bounces traced to a cause; an LLM sorts replies and a person reviews." src="assets/before.svg" width="720">
 </picture>
 
-Director of Technology (Automation & Integrations) at LeadGet, a five-person B2B outbound agency, Jan 2025 – Dec 2026. I measured over a million emails of sending history, traced corporate-gateway bounces to their cause, and built an LLM workflow that sorts replies into the CRM with a person reviewing.
+Director of Technology (Automation & Integrations) at LeadGet, a five-person B2B outbound agency, Jan 2025 – Dec 2026. A lot of the job was making email behave: measuring over a million emails of sending history, finding out why corporate gateways bounced us, and having an LLM sort the replies into the CRM, with a person checking its work.
 
 </details>
 
@@ -85,11 +89,11 @@ Director of Technology (Automation & Integrations) at LeadGet, a five-person B2B
   <img alt="The face in nerd glasses pushes them up and says: 5 known limits, below. Read them before you trust the numbers." src="assets/limits.svg" width="720">
 </picture>
 
-- **Claude Code writes much of my code**, and my job is to doubt it: I decide what gets built, what it may touch and how we'd know it's wrong.
-- **The router is wrong about one time in three.** [The study](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md) shows where the misses go.
-- **The test prompts are synthetic**, in English and written by a language model. Your own prompts will give a different number.
-- **One maintainer**, in Novi Sad, Serbia (CET). If something breaks, an issue is a favour, not a complaint.
-- **What I can't do yet** would make a longer page than this one. It is what it is.
+- **Claude Code writes much of the code here**, as the co-author lines in the history say. My part: what to build, how far it may reach, and which tests would catch it being wrong.
+- **The router is wrong about one prompt in three**: 110 of 315, and 65 of those go to `quick`, the default route. [The study](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md) shows where the others go.
+- **The test prompts are synthetic**, in English and written by a language model; `eval-routes` above is how you check yours.
+- **One maintainer**, in Novi Sad, Serbia (CET). Every human commit is mine, and the only other contributor GitHub lists is Dependabot. Room for one more: issues and questions are welcome.
+- **Young code.** Nobody has run these tools for a year yet, me included. Expect rough edges, and tell me where they cut.
 
 </details>
 
