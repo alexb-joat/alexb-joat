@@ -203,14 +203,13 @@ def angry_face(still):
             f'<g class="vein"><path fill="#d0102a" d="{runs(vein)}"/></g>')
 
 
-REST_GLOVE = [      # left glove at rest, palm out, thumb towards the face; c = cuff
-    ".X.X..",
-    "XXXX..",
-    "XXXX.X",
-    "XXXXXX",
-    "XXXXX.",
-    ".XXX..",
-    "cccc..",
+REST_GLOVE = [      # left glove at rest: open, fingers leaning in towards him, thumb out; p = palm, c = cuff
+    "...X.X.X",
+    "..X.X.X.",
+    "X.XXXXX.",
+    "XXXpXXX.",
+    ".XXppX..",
+    "..ccc...",
 ]
 POINT_GLOVE = [     # the glove that pushes the glasses: index finger up, the rest a fist
     "..X..",
@@ -224,18 +223,19 @@ POINT_GLOVE = [     # the glove that pushes the glasses: index finger up, the re
 
 
 def glove(rows, x0, y0, flip=False):
-    """A white cartoon glove: fill, shade on the lower right, cuff, dark outline."""
+    """A white cartoon glove: fill, shade on the lower right and in the palm, cuff, dark outline."""
     rows = [r[::-1] for r in rows] if flip else rows
-    hand = stamp(rows, x0, y0, "X")
+    palm = stamp(rows, x0, y0, "p")
+    hand = stamp(rows, x0, y0, "X") | palm
     cuff = stamp(rows, x0, y0, "c")
     shape = hand | cuff
-    shade = {(x, y) for x, y in hand if (x + 1, y) not in shape or (x, y + 1) not in shape}
+    shade = {(x, y) for x, y in hand if (x + 1, y) not in shape or (x, y + 1) not in shape} | palm
     return paint([("#ffffff", hand), ("#d3d9e4", shade), ("#b9c2d3", cuff), ("#3c4458", ring_of(shape))])
 
 
 def nerd_face(still):
-    # oval face, round glasses, buck teeth, both gloves resting below the cheeks (the idle pose);
-    # in motion the glasses slip a cell and the right glove rises to push them back up
+    # oval face, round glasses, buck teeth, both gloves open below the cheeks, palms turned to him (the idle
+    # pose); in motion the glasses slip a cell and the right glove rises to push them back up
     inside, rim, shade = disc(12, 8.9, 8.5, 8.6)
     hl = {(7, 2), (8, 2), (6, 3), (7, 3)}
     lens_l = {(x, y) for x in range(GRID) for y in range(GRID) if (x + .5 - 8) ** 2 + (y + .5 - 8.5) ** 2 <= 2.7 ** 2}
@@ -251,8 +251,8 @@ def nerd_face(still):
     base = paint([("#ffcc33", inside), ("#e5a50a", shade), ("#ffe58a", hl), ("#7a4a00", rim),
                   ("#5a3300", mouth | teeth_rim), ("#ffffff", teeth_l), ("#e4e4ea", teeth_r)])
     glasses = paint([("#fffaf0", lens), ("#2d63e0", iris), ("#0d1f5c", pupil), ("#ffffff", eye_hl), ("#17171c", frame)])
-    rest_l = glove(REST_GLOVE, 1, 16)
-    rest_r = glove(REST_GLOVE, 17, 16, flip=True)
+    rest_l = glove(REST_GLOVE, 0, 17)
+    rest_r = glove(REST_GLOVE, 23 - (len(REST_GLOVE[0]) - 1), 17, flip=True)
     if still:
         return f'{base}<g>{glasses}</g>{rest_l}{rest_r}'
     point = glove(POINT_GLOVE, 17, 15)
