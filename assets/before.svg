@@ -17,9 +17,9 @@
 .rest{animation:rest 4.8s steps(1,end) infinite;animation-delay:inherit}
 @keyframes rest{0%{opacity:1}50%{opacity:0}86%,100%{opacity:1}}
 .lift{opacity:0;animation:lift 4.8s steps(1,end) infinite;animation-delay:inherit}
-@keyframes lift{0%{opacity:0;transform:none}50%{opacity:1;transform:none}53%{transform:translate(-2px,-2px)}
-56%{transform:translate(-4px,-4px)}59%{transform:translate(-6px,-5px)}62%{transform:translate(-7px,-5px)}
-66%{transform:translate(-7px,-6px)}78%{transform:translate(-5px,-4px)}82%{opacity:1;transform:translate(-2px,-2px)}86%,100%{opacity:0;transform:none}}
+@keyframes lift{0%{opacity:0;transform:none}50%{opacity:1;transform:none}53%{transform:translate(-3px,1px)}
+56%{transform:translate(-6px,2px)}59%{transform:translate(-8px,2px)}62%{transform:translate(-10px,1px)}
+66%{transform:translate(-10px,0)}78%{transform:translate(-7px,1px)}82%{opacity:1;transform:translate(-3px,1px)}86%,100%{opacity:0;transform:none}}
 .spark{opacity:0;animation:spark 4.8s steps(1,end) infinite;animation-delay:inherit}
 @keyframes spark{0%{opacity:0}66%{opacity:1}78%,100%{opacity:0}}
 .blink{animation:blink 1.1s steps(1,end) infinite;animation-delay:inherit}

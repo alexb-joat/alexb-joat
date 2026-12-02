@@ -164,10 +164,11 @@ def disc(cx, cy, r, ry=None):
 
 
 def outline(cells):
-    """Cells on the edge of a shape: inside cells next to the outside, plus outside cells next to the shape."""
+    """Cells on the edge of a shape: inside cells next to the outside, plus outside cells next to the shape.
+    The ring may leave the grid: the nerd's gloves stick out past the sides and still need their outline."""
     near = lambda x, y: ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
     edge = {c for c in cells if any(n not in cells for n in near(*c))}
-    ring = {n for c in cells for n in near(*c) if n not in cells and 0 <= n[0] < GRID and 0 <= n[1] < GRID}
+    ring = {n for c in cells for n in near(*c) if n not in cells}
     return edge | ring
 
 
@@ -203,14 +204,15 @@ def angry_face(still):
             f'<g class="vein"><path fill="#d0102a" d="{runs(vein)}"/></g>')
 
 
-REST_GLOVE = [      # left glove at rest: open, fingers leaning in towards him, thumb out; p = palm, c = cuff
-    "...X.X.X",
-    "..X.X.X.",
-    "X.XXXXX.",
-    "XXXpXXX.",
-    ".XXppX..",
-    "..ccc...",
+REST_GLOVE = [      # left glove at rest: wrist up, fingers hanging down, palm to him (back to us), thumb in; c = cuff
+    ".ccc...",
+    ".XXXX..",
+    "XXXXXXX",
+    "XXXXX.X",
+    "X.X.X..",
+    "X.X.X..",
 ]
+REST_X, REST_Y = -2, 9   # beside the cheeks at mid-height, two cells out past the side of the grid
 POINT_GLOVE = [     # the glove that pushes the glasses: index finger up, the rest a fist
     "..X..",
     "..X..",
@@ -234,8 +236,9 @@ def glove(rows, x0, y0, flip=False):
 
 
 def nerd_face(still):
-    # oval face, round glasses, buck teeth, both gloves open below the cheeks, palms turned to him (the idle
-    # pose); in motion the glasses slip a cell and the right glove rises to push them back up
+    # oval face, round glasses, buck teeth, both gloves hanging beside the cheeks at mid-height, fingers down,
+    # palms turned to him (the idle pose); in motion the glasses slip a cell and the right glove comes in from
+    # the side to push them back up
     inside, rim, shade = disc(12, 8.9, 8.5, 8.6)
     hl = {(7, 2), (8, 2), (6, 3), (7, 3)}
     lens_l = {(x, y) for x in range(GRID) for y in range(GRID) if (x + .5 - 8) ** 2 + (y + .5 - 8.5) ** 2 <= 2.7 ** 2}
@@ -251,11 +254,11 @@ def nerd_face(still):
     base = paint([("#ffcc33", inside), ("#e5a50a", shade), ("#ffe58a", hl), ("#7a4a00", rim),
                   ("#5a3300", mouth | teeth_rim), ("#ffffff", teeth_l), ("#e4e4ea", teeth_r)])
     glasses = paint([("#fffaf0", lens), ("#2d63e0", iris), ("#0d1f5c", pupil), ("#ffffff", eye_hl), ("#17171c", frame)])
-    rest_l = glove(REST_GLOVE, 0, 17)
-    rest_r = glove(REST_GLOVE, 23 - (len(REST_GLOVE[0]) - 1), 17, flip=True)
+    rest_l = glove(REST_GLOVE, REST_X, REST_Y)
+    rest_r = glove(REST_GLOVE, 23 - (REST_X + len(REST_GLOVE[0]) - 1), REST_Y, flip=True)
     if still:
         return f'{base}<g>{glasses}</g>{rest_l}{rest_r}'
-    point = glove(POINT_GLOVE, 17, 15)
+    point = glove(POINT_GLOVE, 20, REST_Y)   # fingertip at (22, 9); the lift keyframes walk it to the bridge
     spark = paint([("#fff1a0", stamp([".w.", "www", ".w."], 19, 3, "w"))])
     return (f'{base}<g class="slip">{glasses}</g>{rest_l}'
             f'<g class="rest">{rest_r}</g><g class="lift">{point}</g><g class="spark">{spark}</g>')
@@ -460,9 +463,9 @@ CSS = """
 .rest{animation:rest 4.8s steps(1,end) infinite;animation-delay:inherit}
 @keyframes rest{0%{opacity:1}50%{opacity:0}86%,100%{opacity:1}}
 .lift{opacity:0;animation:lift 4.8s steps(1,end) infinite;animation-delay:inherit}
-@keyframes lift{0%{opacity:0;transform:none}50%{opacity:1;transform:none}53%{transform:translate(-2px,-2px)}
-56%{transform:translate(-4px,-4px)}59%{transform:translate(-6px,-5px)}62%{transform:translate(-7px,-5px)}
-66%{transform:translate(-7px,-6px)}78%{transform:translate(-5px,-4px)}82%{opacity:1;transform:translate(-2px,-2px)}86%,100%{opacity:0;transform:none}}
+@keyframes lift{0%{opacity:0;transform:none}50%{opacity:1;transform:none}53%{transform:translate(-3px,1px)}
+56%{transform:translate(-6px,2px)}59%{transform:translate(-8px,2px)}62%{transform:translate(-10px,1px)}
+66%{transform:translate(-10px,0)}78%{transform:translate(-7px,1px)}82%{opacity:1;transform:translate(-3px,1px)}86%,100%{opacity:0;transform:none}}
 .spark{opacity:0;animation:spark 4.8s steps(1,end) infinite;animation-delay:inherit}
 @keyframes spark{0%{opacity:0}66%{opacity:1}78%,100%{opacity:0}}
 .blink{animation:blink 1.1s steps(1,end) infinite;animation-delay:inherit}
