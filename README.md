@@ -1,13 +1,62 @@
-### Alex Bubnov
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/terminals-still.svg">
+  <img alt="Three terminal windows, Linux, macOS and Windows. They introduce Alex Bubnov, AI engineer in Novi Sad, show the router's test result (205 of 315 held-out prompts, 65%, against 37% with keywords only) and list four tools. In each window someone tries to erase the system, an angry face refuses, and a face in nerd glasses says: use the code and agents with caution." src="assets/terminals.svg" width="846">
+</picture>
 
-I build the plumbing between AI models, CRMs and APIs, securely and with tests.
-AI automation and integrations engineer with a RevOps background and a DevOps practice (CI/CD on four OS images, supply-chain security, hardened deploys) · Novi Sad, Serbia · [LinkedIn](https://www.linkedin.com/in/alexbjoat)
+I build AI tools and then check whether they work. My LLM router gets the route right for 65% of its test prompts. I published the other 35% too.
 
-| | What it is | Facts |
-|---|---|---|
-| **[Trioditis](https://github.com/alexb-joat/trioditis)** | Security-first LLM router: one OpenAI-compatible endpoint, `model: "auto"`, privacy detectors that keep sensitive prompts on local models, per-provider spending caps. | Python, 4 hash-pinned dependencies, 86 tests, CI on Linux, macOS and Windows |
-| **[Lunete](https://github.com/alexb-joat/lunete)** | Local-only live map of a project and everything your AI coding helper does in it: edits, commands, Git, alerts for anything you didn't do yourself. A Study tab tracks what you're learning against a weekly target. | Python standard library only, 243 tests, same CI matrix |
-| **[Euboulia](https://github.com/alexb-joat/euboulia)** | Browser extension that suggests the best-value model for the prompt you are typing, with the cost and a one-click "why?". Nothing you type leaves the browser. | TypeScript, Manifest V3, Chrome and Firefox, 0 runtime dependencies, 97 tests |
-| **[Ninshubur](https://github.com/alexb-joat/ninshubur)** | Policy-first crawler for B2B signals: human-admitted sources only, declared fields only, fails closed; timed, costed suggestions a person accepts. | Python, 2 dependencies, 272 tests, CI on three OS images |
+This page is written like my project READMEs, limits included.
 
-How I work: AI-assisted and human-owned (the co-author trailers in the history are on purpose), security first, tested on every OS I claim to support.
+## Quick start
+
+```sh
+pipx install trioditis
+```
+
+That's [Trioditis](https://github.com/alexb-joat/trioditis), an LLM router: one OpenAI-compatible endpoint that picks a route and a model for each prompt. Prompts its privacy detectors flag stay on local models.
+
+Not ready to install anything? Read [the route study](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md) first: how often the router is right, and how we know.
+
+## What's measured
+
+| Question | Result |
+| --- | --- |
+| Does the router send each prompt to the right route? | **65%** (95% interval 60–70%), against 37% with keywords only |
+
+315 held-out prompts. The test that chose the router's setting was written down before the prompts existed and ran once. A second, blind labelling agreed on 308 of 315 (Cohen's kappa 0.97). [Method, data and misses](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md).
+
+## Built in the open
+
+Four tools, all started in October 2026, each named after a helper from an old story.
+
+**[Trioditis](https://github.com/alexb-joat/trioditis)** · the LLM router above, on PyPI.<br>
+<sub><i>Hecate of the three ways, who stands where the road splits.</i></sub>
+
+**[Lunete](https://github.com/alexb-joat/lunete)** · a live view of what an AI coding agent does in your project, on your own machine, with replay and a review list for the risky things you didn't do yourself.<br>
+<sub><i>The damsel in Chrétien de Troyes' Yvain who gets the hero out of a trap.</i></sub>
+
+**[Euboulia](https://addons.mozilla.org/en-US/firefox/addon/euboulia/)** · a Firefox extension that suggests the best-value model for the prompt you're typing. Nothing you type leaves the browser.<br>
+<sub><i>Εὐβουλία: good counsel, the virtue of deciding well before acting.</i></sub>
+
+**[Ninshubur](https://github.com/alexb-joat/ninshubur)** · a crawler that reads only sources a person has admitted, keeps only declared fields, and fails closed.<br>
+<sub><i>The Sumerian messenger who did exactly what was asked, nothing more.</i></sub>
+
+## Before this
+
+Director of Technology (Automation & Integrations) at LeadGet, a five-person B2B outbound agency, Jan 2025 – Dec 2026. I measured over a million emails of sending history, traced corporate-gateway bounces to their cause, and built an LLM workflow that sorts replies into the CRM with a person reviewing.
+
+## Known limits
+
+- **Claude Code writes much of my code**, and my job is to doubt it: I decide what gets built, what it may touch and how we'd know it's wrong.
+- **The router is wrong about one time in three.** [The study](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md) shows where the misses go.
+- **The test prompts are synthetic**, in English and written by a language model. Your own prompts will give a different number.
+- **One maintainer**, in Novi Sad, Serbia (CET). If something breaks, an issue is a favour, not a complaint.
+- **What I can't do yet** would make a longer page than this one. It is what it is.
+
+Python, TypeScript, Linux · [LinkedIn](https://www.linkedin.com/in/alexbjoat)
+
+<!--
+You opened the source. Good instinct.
+Nothing is hidden here except this note: every number above links to its method.
+The terminals rebuild themselves from PyPI once a day: tools/build_terminals.py.
+-->
