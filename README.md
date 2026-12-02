@@ -10,4 +10,4 @@ AI automation and integrations engineer with a RevOps background and a DevOps pr
 | **[Euboulia](https://github.com/alexb-joat/euboulia)** | Browser extension that suggests the best-value model for the prompt you are typing, with the cost and a one-click "why?". Nothing you type leaves the browser. | TypeScript, Manifest V3, Chrome and Firefox, 0 runtime dependencies, 97 tests |
 | **[Ninshubur](https://github.com/alexb-joat/ninshubur)** | Policy-first crawler for B2B signals: human-admitted sources only, declared fields only, fails closed; timed, costed suggestions a person accepts. | Python, 2 dependencies, 272 tests, CI on three OS images |
 
-How I work: AI-assisted and human-owned (the co-author trailers in the history are on purpose), security first, tested on every OS I claim to support.
+How I work: AI-assisted and human-owned (the co-author trailers in the history are on purpose), security first, testing on Win 10/11, MacOS, Linux.
