@@ -445,13 +445,18 @@ def build_window(os_, lines, clock, still, kf):
     return h, clip, chrome(os_, c, w, h) + "".join(body), t
 
 
+# One-shot animations that hold their end (fill both) must not step at the very end:
+# Chromium and WebKit can leave a finished animation at progress 0.99999999999989
+# (delay + duration in floating point), and steps(n,end) turns that into the step before
+# the last, so a line revealed by steps(1,end) stays hidden for good. Firefox lands on 1.
+# Hence step-start for the reveal and jump-none for the pop.
 CSS = """
-.ln{animation:on 1ms steps(1,end) both}
+.ln{animation:on 1ms steps(1,start) both}
 @keyframes on{from{opacity:0}to{opacity:1}}
 @keyframes off{to{opacity:0}}
 .bar{transform-box:fill-box;transform-origin:0 50%;animation:grow .7s ease-out both;animation-delay:inherit}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.pop{transform-box:fill-box;transform-origin:50% 50%;animation:pop .45s steps(4,end) both}
+.pop{transform-box:fill-box;transform-origin:50% 50%;animation:pop .45s steps(5,jump-none) both}
 @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .shake{animation:shake 2.6s steps(1,end) infinite;animation-delay:inherit}
 @keyframes shake{0%{transform:none}5%{transform:translateX(1px)}10%{transform:translateX(-1px)}15%{transform:translateX(1px)}20%{transform:translateX(-1px)}25%,100%{transform:none}}
