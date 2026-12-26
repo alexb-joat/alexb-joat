@@ -1,9 +1,11 @@
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/terminals-still.svg">
-  <img alt="Three terminal windows, Linux, macOS and Windows. They introduce Alex Bubnov, AI engineer in Novi Sad, show the router's test result (205 of 315 held-out prompts, 65%, against 37% with keywords only) and list four tools. In each window someone tries to erase the system, an angry face refuses, and a face in nerd glasses says: use the code and agents with caution." src="assets/terminals.svg" width="846">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/header-dark-still.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/header-light-still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+  <img alt="A black and white progress bar. It rushes to 99% and stops there, and the words change from “Almost done.” to “Now the hard part.”" src="assets/header-light.svg" width="846">
 </picture>
 
-Hi, I'm Alex. Four open-source tools for working with language models live here, all started in October 2026. The router even comes with a published study of its own mistakes.
+Hi, I'm Alex. Four tools for working with language models live here, source included, all started in October 2026. The router even comes with a published study of its own mistakes.
 
 This page is written like my project READMEs, limits included.
 

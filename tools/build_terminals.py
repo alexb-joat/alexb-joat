@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""The pictures in the profile README: three terminals at the top (Linux, macOS, Windows) and
-one small terminal at the top of each drop-down section.
+"""The pictures at the top of each drop-down section in the profile README: one small terminal each.
+(The header, assets/header-*.svg, is a finished picture that this script doesn't touch.)
 
-Each top window types a short session after the one before. Each ends with someone trying to
-erase the system, an angry pixel face, and a face in nerd glasses with the line
-"Use the code and agents with caution". Plays once, then holds; the faces keep moving
-(the nerd's glasses slip, a glove pushes them back up). Each section picture builds itself
-out of blank space, holds about 10 s, goes blank and builds again: browsers start an image's
-animation at page load, not when its drop-down opens, so a one-time build would be over unseen.
+Each picture builds itself out of blank space, holds about 10 s, goes blank and builds again:
+browsers start an image's animation at page load, not when its drop-down opens, so a one-time
+build would be over unseen.
 
     python3 tools/build_terminals.py            # versions read live from PyPI and Firefox Add-ons
     python3 tools/build_terminals.py --offline  # versions from the last run (tools/versions.json)
 
-Writes assets/terminals.svg and assets/<section>.svg (animated), each with a -still.svg twin
+Writes assets/<section>.svg (animated), each with a -still.svg twin
 (the last frame, for people who turn motion off; the animated files also hold their last frame
 under prefers-reduced-motion). Same versions in, same bytes out, so the daily workflow
 (.github/workflows/versions.yml) commits only when a release changed a version.
@@ -39,7 +36,7 @@ SANS = 'system-ui,-apple-system,"Segoe UI","Noto Sans",Helvetica,Arial,sans-seri
 MONO = '"DejaVu Sans Mono",Menlo,Consolas,"Liberation Mono",ui-monospace,monospace'
 esc = html.escape
 
-W, WIN_W, OFFSETS, OVERLAP = 846, 700, (10, 73, 136), 18
+WIN_W = 700
 SIZE, LH = 13, 20
 CW = .602 * SIZE                      # DejaVu Sans Mono advance; textLength pins it for other fonts
 PAD_X, PAD_TOP, PAD_BOTTOM = 18, 12, 24
@@ -47,7 +44,6 @@ CELL, GRID = 2, 24
 FACE = CELL * GRID                    # 48 px
 FACE_ROW = FACE + 8
 MAX_COLS = int((WIN_W - 2 * PAD_X) / CW)
-CAUTION = "Use the code and agents with caution"
 TYPE_S = .03                          # seconds per typed character
 
 OS = {
@@ -85,41 +81,6 @@ def versions(offline):
                           lambda d: d["current_version"]["version"])
     CACHE.write_text(json.dumps(v, indent=1) + "\n")
     return v
-
-
-def sessions(v):
-    def tool(name, desc, last=False):
-        return [(f"{name:<11}", "accent", 1), (f"{v[name]:<7}", "dim", 0), (desc if last else f"{desc:<24}", "ink", 0)]
-    return [
-        ("linux", [
-            ("cmd", LP, "alex --whoami"),
-            ("out", [("Alex Bubnov", "ink", 1), (" · AI engineer, LLM evaluation · Novi Sad, Serbia (CET)", "ink", 0)]),
-            ("out", [("I build LLM systems and the evals that prove whether they work.", "ink", 0)]),
-            ("out", [("start here: ", "dim", 0), ("pipx install trioditis", "accent", 1), ("   # an LLM router", "dim", 0)]),
-            ("cmd", LP, "sudo rm -rf / --no-preserve-root"),
-            ("angry", [("alex is not in the sudoers file.  This incident will be reported.", "err", 0)]),
-            ("nerd", [(CAUTION, "ink", 1)]),
-        ]),
-        ("mac", [
-            ("cmd", MP, "alex --measured"),
-            ("out", [("# does the router send each prompt to the right route? 315 held-out prompts", "dim", 0)]),
-            ("out", [("router          205/315   65%  ", "ink", 0), ("BAR", 21, 205 / 315, "accent"),
-                     ("  95% interval 60–70%", "dim", 0)]),
-            ("out", [("keywords only   116/315   37%  ", "ink", 0), ("BAR", 21, 116 / 315, "kw")]),
-            ("cmd", MP, "sudo rm -rf /"),
-            ("angry", [("rm: /: Operation not permitted", "err", 0)]),
-            ("nerd", [(CAUTION, "ink", 1)]),
-        ]),
-        ("win", [
-            ("cmd", WP, "alex --built-in-the-open"),
-            ("out", tool("trioditis", "LLM router") + tool("lunete", "live view of agent work", True)),
-            ("out", tool("euboulia", "browser model picker") + tool("ninshubur", "policy-first crawler", True)),
-            ("cmd", WP, "Remove-Item C:\\Windows\\System32 -Recurse -Force"),
-            ("angry", [("Remove-Item : Access to the path 'C:\\Windows\\System32' is denied.", "err", 0)]),
-            ("nerd", [(CAUTION, "ink", 1)]),
-            ("prompt", WP),
-        ]),
-    ]
 
 
 # ------------------------------------------------------------------ pixel faces
@@ -328,8 +289,7 @@ def row_height(line):
     return line[1] if line[0] == "pic" else FACE_ROW if line[0] in ("angry", "nerd") else LH
 
 
-# Timing. The top terminals play once (period 0): a part waits for its start with animation-delay.
-# The section pictures replay (build_section sets a period): each timed part gets its own keyframes over
+# Timing. The section pictures replay (build_section sets a period): each timed part gets its own keyframes over
 # one period, so the whole picture builds, holds, goes blank and builds again, with no script.
 REPLAY = {"period": 0.0, "kf": {}}
 
@@ -478,25 +438,6 @@ CSS = """
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.cv,.boil,.spark,.lift,.tick{display:none}}
 """
-
-
-def build(v, still):
-    kf, clips, wins, y, clock, label = [], [], [], 10, 0.0, []
-    for (os_, lines), x in zip(sessions(v), OFFSETS):
-        h, clip, g, clock = build_window(os_, lines, clock, still, kf)
-        clips.append(clip)
-        wins.append(f'<g transform="translate({x} {y})" data-box="{os_}">{g}</g>')
-        y += h - OVERLAP
-        clock += .3
-    H = y + OVERLAP + 12
-    label = (f"Alex Bubnov, AI engineer. Three terminals, Linux, macOS and Windows. alex --whoami: I build LLM systems and the evals "
-             f"that prove whether they work; start here: pipx install trioditis. alex --measured: the router picks the right route "
-             f"for 205 of 315 held-out prompts, 65%, against 116, 37%, with keywords only. alex --built-in-the-open: trioditis "
-             f"{v['trioditis']}, lunete {v['lunete']}, euboulia {v['euboulia']}, ninshubur {v['ninshubur']}. In each terminal someone "
-             f"tries to erase the system, an angry face refuses, and a smart face says: {CAUTION}.")
-    # Faces inherit their start time from the .pop wrapper; children read it through animation-delay:inherit.
-    css = "" if still else CSS + "".join(kf)
-    return document(W, H, label, css, clips, "".join(wins)), H, clock
 
 
 def document(w, h, label, css, clips, body):
@@ -692,13 +633,8 @@ def build_section(os_, lines, label, still):
 
 def main():
     v = versions("--offline" in sys.argv)
-    svg, H, end = build(v, still=False)
-    still, _, _ = build(v, still=True)
     OUT.mkdir(exist_ok=True)
-    (OUT / "terminals.svg").write_text(svg)
-    (OUT / "terminals-still.svg").write_text(still)
-    print(f"versions {v}\nterminals.svg {len(svg):,} B, still {len(still):,} B, {W}x{H}, story ends at {end:.1f} s, "
-          f"max {MAX_COLS} columns")
+    print(f"versions {v}")
     for name, (os_, lines, label) in section_pics(v).items():
         moving, end, period = build_section(os_, lines, label, still=False)
         held, _, _ = build_section(os_, lines, label, still=True)

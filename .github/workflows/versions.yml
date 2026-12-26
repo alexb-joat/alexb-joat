@@ -1,4 +1,4 @@
-# Keeps the version numbers in the profile pictures current (the top terminals and the tool cards).
+# Keeps the version numbers in the profile pictures current (the tool cards).
 # Once a day it rebuilds assets/*.svg from PyPI and Firefox Add-ons and
 # commits only if a release changed a version. Run it by hand from the Actions tab
 # right after a release.
