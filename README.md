@@ -5,9 +5,9 @@
   <img alt="A black and white progress bar. It rushes to 99% and stops there, and the words change from “Almost done.” to “Now the hard part.”" src="assets/header-light.svg" width="846">
 </picture>
 
-Hi, I'm Alex. Three tools for working with language models live here, source included, all free to use and all started in October 2026. Trioditis and Ninshubur are open source; Lunete's source is public under the FSL. The router even comes with a published study of its own mistakes.
+Hi, I'm Alex. Three tools for working with language models live here, source included, all free to use and all started in October 2026. Trioditis and Ninshubur are open source; Lunete's source is public under the FSL. The router Trioditis even comes with a published study of its own mistakes.
 
-This page is written like my project READMEs, limits included.
+This page is written like my project READMEs, limits included; you're free to run your summary agents on me :)
 
 <details>
 <summary><h2>Quick start</h2></summary>
