@@ -5,7 +5,7 @@
   <img alt="A black and white progress bar. It rushes to 99% and stops there, and the words change from “Almost done.” to “Now the hard part.”" src="assets/header-light.svg" width="846">
 </picture>
 
-Hi, I'm Alex. Four tools for working with language models live here, source included, all started in October 2026. The router even comes with a published study of its own mistakes.
+Hi, I'm Alex. Three tools for working with language models live here, source included, all free to use and all started in October 2026. Trioditis and Ninshubur are open source; Lunete's source is public under the FSL. The router even comes with a published study of its own mistakes.
 
 This page is written like my project READMEs, limits included.
 
@@ -52,7 +52,7 @@ Your prompts will score differently. To get your own number, put some in a CSV w
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/built-still.svg">
-  <img alt="Four cards, one per tool, each with its current version and where to get it: trioditis and lunete and ninshubur on PyPI, euboulia on Firefox Add-ons." src="assets/built.svg" width="720">
+  <img alt="Three cards, one per tool, each with its current version and where to get it: trioditis, lunete and ninshubur on PyPI." src="assets/built.svg" width="720">
 </picture>
 
 Each is named after a helper from an old story, and each can be tried today.
@@ -63,10 +63,7 @@ Each is named after a helper from an old story, and each can be tried today.
 **[Lunete](https://github.com/alexb-joat/lunete)** · watch an AI coding agent work in your project as it happens, replay it later, and get a review list of the risky things it did that you didn't. `pipx install lunete`, then `lunete watch ~/projects/my-app`: it opens in your browser with a short tour, on your own machine.<br>
 <sub><i>The damsel in Chrétien de Troyes' Yvain who gets the hero out of a trap.</i></sub>
 
-**[Euboulia](https://addons.mozilla.org/en-US/firefox/addon/euboulia/)** · while you type into a chat site, it suggests the best-value model for that prompt, so the biggest model isn't spent on the smallest question. Nothing you type leaves the browser. Firefox 142 or later.<br>
-<sub><i>Εὐβουλία: good counsel, the virtue of deciding well before acting.</i></sub>
-
-**[Ninshubur](https://github.com/alexb-joat/ninshubur)** · a crawler that only reads sources a person has admitted, keeps only the fields it declared, and fails closed. From a clone, `ninshubur run --replay tests/samples` runs the real pipeline on the shipped samples, offline.<br>
+**[Ninshubur](https://github.com/alexb-joat/ninshubur)** · a crawler that reads only sources a person has admitted (unless you run its explorer), keeps only the fields it declared, and fails closed. From a clone, `ninshubur run --replay tests/samples` runs the real pipeline on the shipped samples, offline; [its quick start](https://github.com/alexb-joat/ninshubur#quick-start) shows what to set up first.<br>
 <sub><i>The Sumerian messenger who did exactly what was asked, nothing more.</i></sub>
 
 </details>
@@ -94,7 +91,7 @@ Director of Technology (Automation & Integrations) at LeadGet, a five-person B2B
 - **Claude Code writes much of the code here**, as the co-author lines in the history say. My part: what to build, how far it may reach, and which tests would catch it being wrong.
 - **The router is wrong about one prompt in three**: 110 of 315, and 65 of those go to `quick`, the default route. [The study](https://github.com/alexb-joat/trioditis/blob/main/docs/route-accuracy.md) shows where the others go.
 - **The test prompts are synthetic**, in English and written by a language model; `eval-routes` above is how you check yours.
-- **One maintainer**, in Novi Sad, Serbia (CET). Every human commit is mine, and the only other contributor GitHub lists is Dependabot. Room for one more: issues and questions are welcome.
+- **One maintainer**, in Novi Sad, Serbia (CET). Every human commit is mine, and the other contributors GitHub lists are Claude and Dependabot. Room for one more: issues and questions are welcome.
 - **Young code.** Nobody has run these tools for a year yet, me included. Expect rough edges, and tell me where they cut.
 
 </details>
@@ -103,6 +100,6 @@ Python, TypeScript, Linux · [LinkedIn](https://www.linkedin.com/in/alexbjoat)
 
 <!--
 You opened the source. Good instinct.
-Nothing is hidden here except this note: every number above links to its method.
+Nothing is hidden here except this note.
 The terminals and the tool cards rebuild themselves from PyPI once a day: tools/build_terminals.py.
 -->

@@ -6,15 +6,14 @@ Each picture builds itself out of blank space, holds about 10 s, goes blank and 
 browsers start an image's animation at page load, not when its drop-down opens, so a one-time
 build would be over unseen.
 
-    python3 tools/build_terminals.py            # versions read live from PyPI and Firefox Add-ons
+    python3 tools/build_terminals.py            # versions read live from PyPI
     python3 tools/build_terminals.py --offline  # versions from the last run (tools/versions.json)
 
 Writes assets/<section>.svg (animated), each with a -still.svg twin
 (the last frame, for people who turn motion off; the animated files also hold their last frame
 under prefers-reduced-motion). Same versions in, same bytes out, so the daily workflow
 (.github/workflows/versions.yml) commits only when a release changed a version.
-Network calls: pypi.org/pypi/<name>/json for three packages and one addons.mozilla.org API
-request; nothing else. Standard library only.
+Network calls: pypi.org/pypi/<name>/json for three packages; nothing else. Standard library only.
 
 The faces are drawn here cell by cell; they are not copies of any emoji artwork.
 The route study numbers (205/315, 116/315) come from
@@ -77,8 +76,6 @@ def versions(offline):
         return json.loads(CACHE.read_text())
     v = {p: fetch(f"https://pypi.org/pypi/{p}/json", lambda d: d["info"]["version"])
          for p in ("trioditis", "lunete", "ninshubur")}
-    v["euboulia"] = fetch("https://addons.mozilla.org/api/v5/addons/addon/euboulia/",
-                          lambda d: d["current_version"]["version"])
     CACHE.write_text(json.dumps(v, indent=1) + "\n")
     return v
 
@@ -466,15 +463,12 @@ GLYPHS = {   # 12 x 12, drawn here; one per tool, after the helper it is named f
     "lunete": ([".....gg.....", "....gGGg....", ".....gg.....", "....YYYY....", "..YYyyyyYY..", ".YY......YY.",
                 "YY........YY", "Y..........Y", "YY........YY", ".YY......YY.", "..YYyyyyYY..", "....YYYY...."],
                {"Y": "#ffcc33", "y": "#e5a50a", "g": "#7fd8ff", "G": "#ffffff"}),   # Yvain's ring
-    "euboulia": ([".....XX.....", "XXXXXXXXXXXX", ".X...XX...X.", ".X...XX...X.", "X.X..XX..X.X", "X..X.XX.X..X",
-                  "XXXX.XX.XXXX", ".....XX.....", ".....XX.....", ".....XX.....", "...XXXXXX...", "..XXXXXXXX.."],
-                 {"X": "#8ae234"}),                                    # scales: deciding well
     "ninshubur": (["............", "XXXXXXXXXXXX", "XX........XX", "X.X......X.X", "X..X....X..X", "X...X..X...X",
                    "X....RR....X", "X...RRRR...X", "X....RR....X", "X..........X", "XXXXXXXXXXXX", "............"],
                   {"X": "#eeedf0", "R": "#ff7a7a"}),                   # the messenger's sealed letter
 }
 TOOLS = [("trioditis", "LLM router", "PyPI"), ("lunete", "live view of agent work", "PyPI"),
-         ("euboulia", "browser model picker", "Firefox Add-ons"), ("ninshubur", "policy-first crawler", "PyPI")]
+         ("ninshubur", "policy-first crawler", "PyPI")]
 ICONS = {
     "mail": (["............", "XXXXXXXXXXXX", "XX........XX", "X.X......X.X", "X..X....X..X", "X...X..X...X",
               "X....XX....X", "X..........X", "X..........X", "XXXXXXXXXXXX"], {"X": "#f4f1f3"}),
@@ -591,8 +585,8 @@ def section_pics(v):
         "built": ("win", [
             ("cmd", WP, "alex --built-in-the-open"),
             ("pic", 2 * 60 + 12 + 12, cards(v)),
-        ], f"Four cards. trioditis {v['trioditis']}, LLM router, on PyPI. lunete {v['lunete']}, live view of agent work, "
-           f"on PyPI. euboulia {v['euboulia']}, browser model picker, on Firefox Add-ons. ninshubur {v['ninshubur']}, "
+        ], f"Three cards. trioditis {v['trioditis']}, LLM router, on PyPI. lunete {v['lunete']}, live view of agent work, "
+           f"on PyPI. ninshubur {v['ninshubur']}, "
            f"policy-first crawler, on PyPI."),
         "before": ("linux", [
             ("cmd", LP, "alex --before-this"),
